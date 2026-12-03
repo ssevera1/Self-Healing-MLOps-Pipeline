@@ -44,6 +44,25 @@ def validate_data_file(data_path: str) -> None:
         raise PermissionError(f"Data file is not readable: {data_path}")
 
 
+def validate_fraud_classes(df: pd.DataFrame, data_path: str) -> None:
+    """Validate that the dataframe contains both fraud classes (0 and 1).
+    
+    Args:
+        df: The dataframe to validate.
+        data_path: Path to the data file (used for error reporting).
+        
+    Raises:
+        ValueError: If the dataframe does not contain both classes 0 and 1.
+    """
+    y = df["is_fraud"]
+    unique_classes = set(y.unique())
+    if unique_classes != {0, 1}:
+        raise ValueError(
+            f"Training data must contain both fraud classes (0 and 1), "
+            f"found: {sorted(unique_classes)} in {data_path}"
+        )
+
+
 def train_model(data_path: str = "data/reference.csv") -> RandomForestClassifier:
     """Train a fraud-detection model and report held-out accuracy.
 
@@ -68,12 +87,7 @@ def train_model(data_path: str = "data/reference.csv") -> RandomForestClassifier
     if y.isna().any() or X.isna().any().any():
         raise ValueError(f"NaN values detected in training data: {data_path}")
 
-    unique_classes = set(y.unique())
-    if unique_classes != {0, 1}:
-        raise ValueError(
-            f"Training data must contain both fraud classes (0 and 1), "
-            f"found: {sorted(unique_classes)} in {data_path}"
-        )
+    validate_fraud_classes(df, data_path)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
