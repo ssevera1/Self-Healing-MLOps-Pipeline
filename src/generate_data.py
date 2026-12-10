@@ -94,6 +94,35 @@ def validate_fraud_distribution(df: pd.DataFrame, dataset_type: str) -> None:
         )
 
 
+def validate_fraud_classes_present(df: pd.DataFrame, dataset_type: str) -> None:
+    """Validate that both fraud classes (0 and 1) are present in dataset.
+
+    Dataset types with no label column (e.g. 'feast') are skipped; an
+    unrecognised type is an error, matching validate_dataset.
+
+    Args:
+        df: DataFrame to validate.
+        dataset_type: One of 'reference', 'current', 'feast'.
+
+    Raises:
+        ValueError: If the dataset type is unknown, or if either fraud
+            class is missing.
+    """
+    expected = EXPECTED_COLUMNS.get(dataset_type)
+    if expected is None:
+        raise ValueError(f"Unknown dataset type: {dataset_type}")
+
+    if LABEL_COLUMN not in expected:
+        return
+
+    unique_classes = set(df[LABEL_COLUMN].unique())
+    if 0 not in unique_classes or 1 not in unique_classes:
+        raise ValueError(
+            f"{dataset_type} dataset missing fraud class(es). "
+            f"Found classes: {sorted(unique_classes)}, expected: [0, 1]"
+        )
+
+
 def generate_reference_data(n_samples: int = 1000, seed: int = 42) -> pd.DataFrame:
     """Generate a stable reference (historical) dataset."""
     rng = np.random.default_rng(seed)
@@ -165,6 +194,7 @@ if __name__ == "__main__":
     ref = generate_reference_data()
     validate_dataset(ref, "reference")
     validate_fraud_distribution(ref, "reference")
+    validate_fraud_classes_present(ref, "reference")
     try:
         ref.to_csv("data/reference.csv", index=False)
     except OSError as e:
@@ -176,6 +206,7 @@ if __name__ == "__main__":
     cur = generate_current_data(drift=simulate_drift)
     validate_dataset(cur, "current")
     validate_fraud_distribution(cur, "current")
+    validate_fraud_classes_present(cur, "current")
     try:
         cur.to_csv("data/current.csv", index=False)
     except OSError as e:
