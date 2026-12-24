@@ -134,6 +134,7 @@ def generate_reference_data(n_samples: int = 1000, seed: int = 42) -> pd.DataFra
     })
     if len(df) == 0:
         raise ValueError("Reference dataset generation resulted in zero rows")
+    validate_dataset(df, "reference")
     logger.info(f"Generated reference data: {df.shape}")
     return df
 
@@ -166,6 +167,7 @@ def generate_current_data(
     })
     if len(df) == 0:
         raise ValueError("Current dataset generation resulted in zero rows")
+    validate_dataset(df, "current")
     logger.info(f"Generated current data (drift={drift}): {df.shape}")
     return df
 
@@ -183,6 +185,7 @@ def generate_feast_data(n_users: int = 100, seed: int = 42) -> pd.DataFrame:
     })
     if len(df) == 0:
         raise ValueError("Feast dataset generation resulted in zero rows")
+    validate_dataset(df, "feast")
     logger.info(f"Generated feast data: {df.shape}")
     return df
 
@@ -192,7 +195,6 @@ if __name__ == "__main__":
     Path("data").mkdir(parents=True, exist_ok=True)
 
     ref = generate_reference_data()
-    validate_dataset(ref, "reference")
     validate_fraud_distribution(ref, "reference")
     validate_fraud_classes_present(ref, "reference")
     try:
@@ -204,7 +206,6 @@ if __name__ == "__main__":
     # Defaults to true so the pipeline demonstrates self-healing out of the box.
     simulate_drift = os.getenv("SIMULATE_DRIFT", "true").lower() != "false"
     cur = generate_current_data(drift=simulate_drift)
-    validate_dataset(cur, "current")
     validate_fraud_distribution(cur, "current")
     validate_fraud_classes_present(cur, "current")
     try:
@@ -213,7 +214,6 @@ if __name__ == "__main__":
         raise RuntimeError(f"Failed to write current dataset to data/current.csv: {e}") from e
 
     feast = generate_feast_data()
-    validate_dataset(feast, "feast")
     try:
         feast.to_parquet("data/user_transactions.parquet", index=False)
     except OSError as e:
