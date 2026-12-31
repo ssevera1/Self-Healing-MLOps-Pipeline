@@ -245,6 +245,9 @@ def load_drift_report(path: Path | None = None) -> dict:
     except (IOError, OSError) as exc:
         logger.error("Failed to read drift report at %s: %s", path, exc)
         raise RuntimeError(f"Unable to read drift report: {exc}") from exc
+    except ValueError as exc:
+        logger.error("Drift report content is invalid at %s: %s", path, exc)
+        raise RuntimeError(f"Drift report content is invalid: {exc}") from exc
 
     logger.debug("Loaded drift report from %s", path)
     return report_dict
